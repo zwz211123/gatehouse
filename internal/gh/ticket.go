@@ -412,7 +412,53 @@ func (c *Core) connectionCommand(t Ticket, pw, mode string) string {
 
 func (c *Core) ConnectionSummary(t Ticket, pw string) string {
 	a, b, _, _ := c.ownerAccount(t.Owner, t.Spec.Account)
-	return fmt.Sprintf("申请 ID: %s\n状态: %s（已撤销: %t，已用连接: %d/%d）\n地址: %s\n端口: %d\n用户名: %s\n随机密码: %s\n认证: SSH password\n模式: %s\n目标: %s / %s\n目标账号ID: %s\n堡垒机主机指纹: %s\n全部约束参数: %s\n领取截止: %s\n最大寿命: %d秒\n撤销: proxy revoke %s\n", t.ID, t.State, t.Revoked, t.Used, t.Spec.Total, c.Config.PublicHost, c.Config.PublicPort, t.Username, pw, strings.Join(t.Spec.Modes, ","), b.Name, a.Name, t.Spec.Account, ssh.FingerprintSHA256(c.Signer.PublicKey()), encode(t.Spec), time.Unix(t.Expires, 0).Format(time.RFC3339), t.Spec.Duration, t.ID)
+	return fmt.Sprintf("临时账号连接信息\n账号 ID: %s\n状态: %s\n堡垒机地址: %s\nSSH 端口: %d\n临时用户名: %s\n临时密码: %s\n目标: %s / %s\n用途: %s\n连接次数: %d / %d\n可连接至: %s\n单次最长连接: %s\n堡垒机主机指纹: %s\n撤销命令: proxy revoke %s\n", t.ID, ticketStatusLabel(t), c.Config.PublicHost, c.Config.PublicPort, t.Username, pw, b.Name, a.Name, ticketModeList(t.Spec.Modes), t.Used, t.Spec.Total, time.Unix(t.Expires, 0).Format(time.RFC3339), formatSeconds(t.Spec.Duration), ssh.FingerprintSHA256(c.Signer.PublicKey()), t.ID)
+}
+
+func ticketStatusLabel(t Ticket) string {
+	switch {
+	case t.Revoked || t.State == "revoked":
+		return "已撤销"
+	case t.State == "failed":
+		return "已失效"
+	case t.State == "expired" || t.Expires <= now():
+		return "已过期"
+	case t.Spec.Total > 0 && t.Used >= t.Spec.Total:
+		return "次数已用完"
+	case t.Active > 0:
+		return "使用中"
+	default:
+		return "可用"
+	}
+}
+
+func ticketModeLabel(mode string) string {
+	labels := map[string]string{"shell": "交互终端", "exec": "固定命令", "sftp": "SFTP", "scp": "SCP", "tcp": "TCP 转发"}
+	if label, ok := labels[mode]; ok {
+		return label
+	}
+	return mode
+}
+
+func ticketModeList(modes []string) string {
+	labels := make([]string, 0, len(modes))
+	for _, mode := range modes {
+		labels = append(labels, ticketModeLabel(mode))
+	}
+	return strings.Join(labels, "、")
+}
+
+func formatSeconds(seconds int) string {
+	switch {
+	case seconds >= 86400 && seconds%86400 == 0:
+		return fmt.Sprintf("%d 天", seconds/86400)
+	case seconds >= 3600 && seconds%3600 == 0:
+		return fmt.Sprintf("%d 小时", seconds/3600)
+	case seconds >= 60 && seconds%60 == 0:
+		return fmt.Sprintf("%d 分钟", seconds/60)
+	default:
+		return fmt.Sprintf("%d 秒", seconds)
+	}
 }
 
 func (c *Core) ConnectionOutput(t Ticket, pw string) string {

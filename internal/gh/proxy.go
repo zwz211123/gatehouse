@@ -562,5 +562,5 @@ func (c *Core) directMenu(l *Live, ch ssh.Channel, account string, duration int)
 	event = c.connectionEvent(l, "direct.close", account, result, "", channelID)
 	event.Account = account
 	c.AuditEvent(event)
-	io.WriteString(ch, "\r\n已返回跳板机\r\n")
+	io.WriteString(ch, "\r\n已返回堡垒机菜单\r\n")
 }

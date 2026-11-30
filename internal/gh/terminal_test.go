@@ -468,7 +468,7 @@ func TestMenuArrowCompletionOverSSH(t *testing.T) {
 	fmt.Fprint(in, "proxy \t\x1b[B\r\rexit\r")
 	select {
 	case output := <-done:
-		if !strings.Contains(output, "暂无自己的临时凭据") {
+		if !strings.Contains(output, "你还没有申请临时账号。") {
 			t.Fatalf("down arrow did not select proxy list: %q", output)
 		}
 		if strings.Contains(output, "JSON 申请") || strings.Contains(output, "补全候选（") {

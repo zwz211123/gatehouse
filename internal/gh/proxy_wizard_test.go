@@ -117,7 +117,7 @@ func TestProxyWizardRetriesInvalidFields(t *testing.T) {
 	if ticket.Spec.TTL != 300 || ticket.Spec.Duration != 600 || ticket.Spec.Concurrent != 1 {
 		t.Fatal(ticket.Spec)
 	}
-	for _, want := range []string{"序号 1 重复", "规范的绝对路径", "至少为 15 秒", "至少为 10 秒", "请输入 1 到 2", "请输入 是 或 否"} {
+	for _, want := range []string{"序号 1 重复", "规范的绝对路径", "至少为 15 秒", "至少为 10 秒", "请输入 1 到 2", "请输入 y 或 n"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("missing %q: %s", want, out)
 		}

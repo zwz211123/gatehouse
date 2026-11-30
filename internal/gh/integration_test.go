@@ -837,13 +837,13 @@ func TestOrdinaryMenuReturnsAfterTargetExit(t *testing.T) {
 			t.Fatal("menu wait timed out", marker)
 		}
 	}
-	wait("受控跳板终端")
+	wait("堡垒机受控菜单")
 	in.Write([]byte("connect acct 9223372036854775808\n"))
 	wait("连接时限无效")
 	in.Write([]byte("connect acct 9223372036854775807\n"))
 	wait("TARGET-SHELL")
 	in.Write([]byte("hello"))
-	wait("已返回跳板机")
+	wait("已返回堡垒机菜单")
 	in.Write([]byte("whoami\n"))
 	wait("用户ID:")
 	in.Write([]byte("exit\n"))
