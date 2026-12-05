@@ -423,10 +423,12 @@ func ticketStatusLabel(t Ticket) string {
 		return "已失效"
 	case t.State == "expired" || t.Expires <= now():
 		return "已过期"
-	case t.Spec.Total > 0 && t.Used >= t.Spec.Total:
-		return "次数已用完"
 	case t.Active > 0:
 		return "使用中"
+	case t.Spec.Total > 0 && t.Used >= t.Spec.Total:
+		return "次数已用完"
+	case t.State == "closed":
+		return "已关闭"
 	default:
 		return "可用"
 	}
