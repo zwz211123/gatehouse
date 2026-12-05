@@ -21,7 +21,7 @@ Web 表单按名称选择对象，存储的关联值仍是稳定 ID。不能读�
 | 范围 | 能力 |
 | --- | --- |
 | 菜单连接 | `shell.direct` |
-| 临时入口 | `proxy.create/read/revoke`，以及 `proxy.shell/exec/sftp/scp/tcp` |
+| 临时账号 | `proxy.create/read/revoke`，以及 `proxy.shell/exec/sftp/scp/tcp` |
 | 多连接与重连 | `proxy.multi`、`proxy.reconnect` |
 | 特殊 TCP 路由 | `proxy.tcp.jump`、`proxy.tcp.special` |
 | 管理对象 | `asset/account/credential/user/key/group/grant` 的相应增删改查能力 |

@@ -310,12 +310,12 @@ func (c *Core) setupCompletion(l *Live, terminal *console.Terminal) {
 func (c *Core) commandPicker(w io.Writer, read func() (string, error), t Ticket, pw string) error {
 	write := func(s string) { io.WriteString(w, strings.ReplaceAll(s, "\n", "\r\n")) }
 	for {
-		write("快捷命令（Bash / OpenSSH / sshpass，明文包含密码）:\n0. 返回 / 不显示\n")
+		write("连接命令（需要 Bash、OpenSSH 和 sshpass；命令中包含临时密码，只在可信终端中粘贴）:\n0. 返回，不显示命令\n")
 		for i, mode := range t.Spec.Modes {
-			write(fmt.Sprintf("%d. %s\n", i+1, mode))
+			write(fmt.Sprintf("%d. %s\n", i+1, ticketModeLabel(mode)))
 		}
 		all := len(t.Spec.Modes) + 1
-		write(fmt.Sprintf("%d. 显示全部\n输入数字选择: ", all))
+		write(fmt.Sprintf("%d. 显示全部连接命令\n输入序号（0 返回）: ", all))
 		line, e := read()
 		if e != nil {
 			return e
@@ -332,15 +332,15 @@ func (c *Core) commandPicker(w io.Writer, read func() (string, error), t Ticket,
 			}
 		}
 		if selected < 0 {
-			write("无效选择\n")
+			write(fmt.Sprintf("请输入 0 到 %d 的序号。\n", all))
 			continue
 		}
 		for i, mode := range t.Spec.Modes {
 			if selected == all || selected == i+1 {
-				write("\n[" + mode + "]\n" + c.connectionCommand(t, pw, mode))
+				write("\n[" + ticketModeLabel(mode) + "]\n" + c.connectionCommand(t, pw, mode))
 			}
 		}
-		write("注意：每条命令会单独建立连接，共享该账号的次数、并发和有效期限制。\n")
+		write("每条命令都会单独建立连接，共用此账号的连接次数、并发数和有效期。\n")
 	}
 }
 
@@ -356,16 +356,17 @@ func (c *Core) proxyListMenu(l *Live, w io.Writer, read func() (string, error)) 
 				own = append(own, t)
 			}
 			if t.Owner == l.User {
-				fmt.Fprintf(w, "%d. %s %s %s %v\r\n", len(own), t.ID, t.Username, t.State, t.Spec.Modes)
+				fmt.Fprintf(w, "%d. %s  %s  %s  %s\r\n", len(own), t.ID, t.Username, ticketStatusLabel(t), ticketModeList(t.Spec.Modes))
 			} else if _, ok := c.Store.AllowedFrom(l.User, "proxy.read", t.Spec.Account, l.Source); ok {
-				fmt.Fprintf(w, "- %s %s %s %v\r\n", t.ID, t.Username, t.State, t.Spec.Modes)
+				fmt.Fprintf(w, "- %s  %s  %s  %s\r\n", t.ID, t.Username, ticketStatusLabel(t), ticketModeList(t.Spec.Modes))
 			}
 		}
 		if len(own) == 0 {
-			io.WriteString(w, "暂无自己的临时凭据\r\n")
+			io.WriteString(w, "你还没有申请临时账号。\r\n")
 			return nil
 		}
-		io.WriteString(w, "输入序号查看凭据和命令；d序号删除（如 d1）；d all 清理全部已撤销/过期/次数耗尽且无活动连接的凭据；0 返回: ")
+		io.WriteString(w, "输入序号查看账号信息和连接命令；d序号删除单条记录（如 d1）；d all 清理所有已撤销、过期或次数用完且没有活动连接的账号；0 返回。\r\n")
+		io.WriteString(w, "选择操作: ")
 		line, e := read()
 		if e != nil {
 			return e
@@ -376,7 +377,7 @@ func (c *Core) proxyListMenu(l *Live, w io.Writer, read func() (string, error)) 
 		}
 		if strings.Join(strings.Fields(line), " ") == "d all" {
 			deleted, skipped, err := c.DeleteFinishedTickets(l)
-			fmt.Fprintf(w, "已删除 %d 条，跳过 %d 条（仍可用或有活动连接）；审计日志保留\r\n", deleted, skipped)
+			fmt.Fprintf(w, "已删除 %d 个账号记录，跳过 %d 个（仍可用或有活动连接）；审计日志保留。\r\n", deleted, skipped)
 			if err != nil {
 				return err
 			}
@@ -398,7 +399,7 @@ func (c *Core) proxyListMenu(l *Live, w io.Writer, read func() (string, error)) 
 		if del {
 			e = c.DeleteTicket(l, own[index].ID)
 			if e == nil {
-				io.WriteString(w, "已删除凭据记录，审计日志保留\r\n")
+				io.WriteString(w, "已删除临时账号记录，审计日志保留。\r\n")
 			}
 		} else {
 			var t Ticket

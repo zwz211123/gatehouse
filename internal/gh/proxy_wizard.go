@@ -79,7 +79,7 @@ func (w *proxyWizard) input(prompt string) (string, error) {
 }
 
 func (w *proxyWizard) run() (Ticket, string, error) {
-	w.print("申请临时账号\n回车保留方括号中的值；/back 上一步；/cancel 取消。\n时间可填秒数或 5m、2h、1d。\n")
+	w.print("申请临时账号\n回车保留当前值；/back 返回上一步；/cancel 取消申请。\n时长可填秒数或 5m、2h、1d。\n")
 	if err := w.walk("account", false); err != nil {
 		return Ticket{}, "", err
 	}
@@ -296,21 +296,29 @@ func (w *proxyWizard) fields() ([]proxyField, error) {
 			return nil
 		}})
 	}
-	boolean := func(key, group, label, help string, ptr *bool) {
+	boolean := func(key, group, label, help string, ptr *bool, validate func(bool) error) {
+		help = strings.TrimSpace(help + "\n输入 y 或 n；也接受 yes/no、是/否、1/0。回车保留当前值。")
 		fields = append(fields, proxyField{key, group, label, help, func() string {
 			if *ptr {
-				return "是"
+				return "y"
 			}
-			return "否"
+			return "n"
 		}, func(v string) error {
+			var enabled bool
 			switch strings.ToLower(strings.TrimSpace(v)) {
 			case "y", "yes", "是", "1":
-				*ptr = true
+				enabled = true
 			case "n", "no", "否", "0":
-				*ptr = false
+				enabled = false
 			default:
-				return fmt.Errorf("请输入 是 或 否（y/n）。")
+				return fmt.Errorf("请输入 y 或 n（也可用 yes/no、是/否、1/0）。")
 			}
+			if validate != nil {
+				if err := validate(enabled); err != nil {
+					return err
+				}
+			}
+			*ptr = enabled
 			return nil
 		}})
 	}
@@ -462,11 +470,11 @@ func (w *proxyWizard) fields() ([]proxyField, error) {
 		key, label string
 		ptr        *int
 		min        int
-	}{{"ttl", "账号有效期", &s.TTL, 15}, {"duration", "每次连接最长时长", &s.Duration, 10}} {
+	}{{"ttl", "新连接有效期", &s.TTL, 15}, {"duration", "单次最长连接时长", &s.Duration, 10}} {
 		x := x
 		help := ""
 		if x.key == "ttl" {
-			help = "账号有效期限制新连接；已建立的连接按每次连接时长计时。"
+			help = "限制临时账号可建立新连接的时间；已建立的连接按单次最长连接时长计时。"
 		}
 		fields = append(fields, proxyField{x.key, "limits", x.label, help, func() string { return strconv.Itoa(*x.ptr) }, func(v string) error {
 			n, err := wizardSeconds(strings.TrimSpace(v), x.min)
@@ -484,8 +492,8 @@ func (w *proxyWizard) fields() ([]proxyField, error) {
 	}
 	number("total", "limits", "连接总次数", "每次 SSH 认证消耗一次；断线不返还。", &s.Total, 1, 100)
 	number("concurrent", "limits", "同时在线连接数", "", &s.Concurrent, 1, s.Total)
-	boolean("reconnect", "limits", "允许重连", "重连仍受有效期和剩余连接次数限制。", &s.Reconnect)
-	boolean("advanced", "advanced", "展开高级设置", "高级设置：PTY、session、channel、流量和来源限制。", &w.advanced)
+	boolean("reconnect", "limits", "允许重连", "重连仍受有效期和剩余连接次数限制。", &s.Reconnect, nil)
+	boolean("advanced", "advanced", "展开高级设置", "高级设置：PTY、session、channel、流量和来源限制。", &w.advanced, nil)
 	if !w.advanced {
 		return fields, nil
 	}
@@ -555,27 +563,13 @@ func (w *proxyWizard) fields() ([]proxyField, error) {
 		return nil
 	}})
 	if files {
-		fields = append(fields, proxyField{"strict_path", "advanced", "严格路径检查", "仅用于已核验 chroot 且文件根目录为 / 的目标。", func() string {
-			if s.StrictPath {
-				return "是"
-			}
-			return "否"
-		}, func(v string) error {
-			enabled := false
-			switch strings.ToLower(strings.TrimSpace(v)) {
-			case "是", "y", "yes", "1":
-				enabled = true
-			case "否", "n", "no", "0":
-			default:
-				return fmt.Errorf("请输入 是 或 否（y/n）。")
-			}
+		boolean("strict_path", "advanced", "严格路径检查", "仅用于已核验 chroot 且文件根目录为 / 的目标。", &s.StrictPath, func(enabled bool) error {
 			var a Account
 			if enabled && (w.core.Store.Get("account", s.Account, &a) != nil || !a.ChrootVerified || s.FileRoot != "/") {
 				return fmt.Errorf("需要已核验 chroot 的目标账号，且文件根目录为 /。")
 			}
-			s.StrictPath = enabled
 			return nil
-		}})
+		})
 	}
 	return fields, nil
 }
@@ -607,8 +601,8 @@ func (w *proxyWizard) summary() {
 		row("本地端口", s.LocalPort)
 		row("连接路径", map[string]string{"target": "经目标服务器", "jump": "由堡垒机直连"}[s.TCPRoute])
 	}
-	row("账号有效期（秒）", s.TTL)
-	row("每次连接时长（秒）", s.Duration)
+	row("新连接有效期", formatSeconds(s.TTL))
+	row("单次最长连接", formatSeconds(s.Duration))
 	row("连接总次数", s.Total)
 	row("同时在线连接数", s.Concurrent)
 	row("允许重连", wizardYesNo(s.Reconnect))

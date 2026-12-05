@@ -468,7 +468,7 @@ func TestMenuArrowCompletionOverSSH(t *testing.T) {
 	fmt.Fprint(in, "proxy \t\x1b[B\r\rexit\r")
 	select {
 	case output := <-done:
-		if !strings.Contains(output, "暂无自己的临时凭据") {
+		if !strings.Contains(output, "你还没有申请临时账号。") {
 			t.Fatalf("down arrow did not select proxy list: %q", output)
 		}
 		if strings.Contains(output, "JSON 申请") || strings.Contains(output, "补全候选（") {
@@ -506,7 +506,7 @@ func TestMenuTabClearAndCredentialList(t *testing.T) {
 	fmt.Fprint(in, "clr\t\r\rproxy list\r1\r2\r0\r0\rexit\r")
 	select {
 	case output := <-done:
-		for _, want := range []string{"\x1b[3J", ticket.Username, pw, "[exec]", "uname"} {
+		for _, want := range []string{"\x1b[3J", ticket.Username, pw, "[固定命令]", "uname"} {
 			if !strings.Contains(output, want) {
 				t.Fatalf("missing %q in %q", want, output)
 			}
@@ -573,7 +573,7 @@ func TestSingleAndBulkDeletionEligibility(t *testing.T) {
 				}); e != nil {
 					t.Fatal(e)
 				}
-				if !strings.Contains(output.String(), "已删除 3 条，跳过 6 条") {
+				if !strings.Contains(output.String(), "已删除 3 个账号记录，跳过 6 个") {
 					t.Fatal(output.String())
 				}
 			} else {

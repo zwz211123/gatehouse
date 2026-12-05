@@ -109,7 +109,7 @@ func TestPasswordOutputKeepsExpectedPlaintext(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if !strings.Contains(out, "随机密码: "+pw) || !strings.Contains(out, pw+"\nGHB_PASSWORD") {
+	if !strings.Contains(out, "临时密码: "+pw) || !strings.Contains(out, pw+"\nGHB_PASSWORD") {
 		t.Fatal("plaintext credential output missing")
 	}
 }

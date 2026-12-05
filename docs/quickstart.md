@@ -1,6 +1,6 @@
 # 快速上手
 
-目标：从空实例开始，完成“登录菜单 → 登记目标 → 连接目标 → 签发临时入口”。已有实例应走[升级流程](../UPGRADE.md)，不要重新初始化。
+目标：从空实例开始，完成“登录菜单 → 登记目标 → 连接目标 → 申请临时账号”。已有实例应走[升级流程](../UPGRADE.md)，不要重新初始化。
 
 ## 1. 部署入口
 
@@ -61,7 +61,7 @@ connect ACCOUNT_ID
 
 将 `ACCOUNT_ID` 换成 `list` 中的实际 ID。在目标 shell 中执行 `exit` 后返回菜单。若失败，先按[故障排查](troubleshooting.md)区分主机身份、目标凭据和授权问题。
 
-## 6. 给新终端签发临时入口
+## 6. 给新终端申请临时账号
 
 在菜单执行 `proxy create` 可交互申请。需要使用下方 JSON 示例时，执行 `proxy create --json`，然后提交一行 JSON：
 
@@ -69,7 +69,7 @@ connect ACCOUNT_ID
 {"account":"ACCOUNT_ID","modes":["shell"],"pty":"require","ttl":300,"duration":1800,"total":1,"concurrent":1,"sessions":1,"channels":1}
 ~~~
 
-把输出的完整命令粘贴到新终端执行，或将临时用户名、密码和堡垒机入口填入支持对应请求的客户端。生成的 Bash 命令需要 OpenSSH 和 `sshpass`。
+把输出的完整命令粘贴到新终端执行，或将临时用户名、密码和堡垒机地址填入支持对应请求的客户端。生成的 Bash 命令需要 OpenSSH 和 `sshpass`。
 
 这次申请只允许一次 shell 连接，新连接需在 300 秒内认证，连接最长持续 1800 秒。固定命令、文件传输和 TCP 转发另见[使用指南](usage.md)，不要把 shell 申请直接当作 SFTP 凭据。
 

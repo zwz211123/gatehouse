@@ -343,7 +343,7 @@ func (c *Core) menuSession(l *Live, ch ssh.Channel, reqs <-chan *ssh.Request) {
 	}
 }
 func (c *Core) menu(l *Live, ch ssh.Channel, terminal *console.Terminal) {
-	io.WriteString(ch, "\r\nGatehouse "+Version+" — 受控跳板终端\r\nlist | connect <账号ID或服务器名> [秒数] | proxy create | proxy list | proxy show <ID> | proxy revoke <ID> | proxy delete <ID> | web login | clear | help | exit\r\n")
+	io.WriteString(ch, "\r\nGatehouse "+Version+" — 堡垒机受控菜单\r\nlist | connect <账号ID或服务器名> [秒数] | proxy create | proxy list | proxy show <ID> | proxy revoke <ID> | proxy delete <ID> | web login | clear | help | exit\r\n")
 	read := func() (string, error) {
 		if terminal != nil {
 			return terminal.ReadLine()
@@ -457,7 +457,7 @@ func (c *Core) menu(l *Live, ch ssh.Channel, terminal *console.Terminal) {
 					}
 				}
 				c.mu.Unlock()
-				io.WriteString(ch, "已撤销入口，现有连接继续；新连接将被拒绝\r\n")
+				io.WriteString(ch, "已撤销 Web 登录和会话；当前 SSH 菜单仍可继续使用。\r\n")
 			case "confirm":
 				if len(fields) == 3 && len(fields[2]) == 64 {
 					code := c.Confirm(l, fields[2])
@@ -532,7 +532,7 @@ func (c *Core) menu(l *Live, ch ssh.Channel, terminal *console.Terminal) {
 					if e != nil {
 						io.WriteString(ch, e.Error()+"\r\n")
 					} else {
-						io.WriteString(ch, "已撤销入口，现有连接继续；新连接将被拒绝\r\n")
+						io.WriteString(ch, "已撤销临时账号；现有连接继续，新连接将被拒绝。\r\n")
 					}
 				}
 			}
